@@ -7754,7 +7754,10 @@ components:
             matches inside the cell, its south and west edges included and
             its north and east edges excluded unless they lie at 90° latitude
             or 180° longitude, so it selects the matches the aggregation
-            counted in the cell. Libregraph extension not present in MS Graph.
+            counted in the cell. Geohash itself leaves open which cell a point
+            on an edge belongs to; this follows Lucene, which OpenSearch's
+            `geohash_grid` aggregation is built on. Libregraph extension not
+            present in MS Graph.
         '@libre.graph.subAggregations':
           type: array
           description: |
