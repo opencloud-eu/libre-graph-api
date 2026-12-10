@@ -6352,6 +6352,9 @@ components:
         A mismatch or an unannotated object is rejected with 400. Responses carry the
         annotations that were stored with the values.
 
+        An array of date-times needs the annotation `#Collection(DateTimeOffset)`, without
+        it its values are strings.
+
         A sibling member `<property>@libre.graph.searchable` set to `true` marks a string
         or an array of strings as searchable: a search that names no property,
         `extensions:<value>`, finds it. Only strings can be searchable. A value written
