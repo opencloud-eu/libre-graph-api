@@ -6351,6 +6351,11 @@ components:
         `#Boolean` and `#Collection(...)` are inferred from the JSON value and optional.
         A mismatch or an unannotated object is rejected with 400. Responses carry the
         annotations that were stored with the values.
+
+        A sibling member `<property>@libre.graph.searchable` set to `true` marks a string
+        or an array of strings as searchable: a search that names no property,
+        `extensions:<value>`, finds it. Only strings can be searchable. A value written
+        without the mark is not searchable.
       required:
         - extensionName
       properties:
@@ -6363,6 +6368,7 @@ components:
       example:
         extensionName: "com.example.project"
         status: "reviewed"
+        "status@libre.graph.searchable": true
         priority: 3
         due: "2026-10-01T00:00:00Z"
         "due@odata.type": "#DateTimeOffset"
