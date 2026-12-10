@@ -2228,23 +2228,6 @@ paths:
 
         Each extension is identified by its `extensionName`, which follows a reverse DNS naming convention
         (e.g. `com.example.myApp`).
-      parameters:
-        - name: drive-id
-          in: path
-          description: "key: id of drive"
-          required: true
-          schema:
-            type: string
-          example: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668
-          x-ms-docs-key-type: drive
-        - name: item-id
-          in: path
-          description: "key: id of item"
-          required: true
-          schema:
-            type: string
-          example: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668!share-id
-          x-ms-docs-key-type: item
       responses:
         '200':
           description: Retrieved extensions
@@ -2283,23 +2266,6 @@ paths:
         value `microsoft.graph.openTypeExtension` is accepted and not stored.
 
         An extension the DriveItem already has is left unchanged, the request is rejected with 409.
-      parameters:
-        - name: drive-id
-          in: path
-          description: "key: id of drive"
-          required: true
-          schema:
-            type: string
-          example: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668
-          x-ms-docs-key-type: drive
-        - name: item-id
-          in: path
-          description: "key: id of item"
-          required: true
-          schema:
-            type: string
-          example: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668!share-id
-          x-ms-docs-key-type: item
       requestBody:
         required: true
         content:
@@ -2325,6 +2291,23 @@ paths:
         default:
           $ref: '#/components/responses/error'
       x-ms-docs-operation-type: operation
+    parameters:
+      - name: drive-id
+        in: path
+        description: "key: id of drive"
+        required: true
+        schema:
+          type: string
+        example: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668
+        x-ms-docs-key-type: drive
+      - name: item-id
+        in: path
+        description: "key: id of item"
+        required: true
+        schema:
+          type: string
+        example: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668!share-id
+        x-ms-docs-key-type: item
   '/v1beta1/drives/{drive-id}/items/{item-id}/extensions/{extension-name}':
     get:
       tags:
@@ -2333,31 +2316,6 @@ paths:
       operationId: GetExtension
       description: |
         Get a specific open extension identified by the extension name.
-      parameters:
-        - name: drive-id
-          in: path
-          description: "key: id of drive"
-          required: true
-          schema:
-            type: string
-          example: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668
-          x-ms-docs-key-type: drive
-        - name: item-id
-          in: path
-          description: "key: id of item"
-          required: true
-          schema:
-            type: string
-          example: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668!share-id
-          x-ms-docs-key-type: item
-        - name: extension-name
-          in: path
-          description: "The unique name of the extension, using reverse DNS notation (e.g. com.example.myApp)"
-          required: true
-          schema:
-            type: string
-            pattern: '^[A-Za-z][A-Za-z0-9-]*(\.[A-Za-z][A-Za-z0-9-]*)+$'
-          example: com.example.project
       responses:
         '200':
           description: Retrieved extension
@@ -2388,46 +2346,13 @@ paths:
         Libregraph only: MS Graph has no PUT for open extensions, it creates one with POST and
         updates it with PATCH. Both exist here as well.
 
-        If the extension does not exist, it is created. If it already exists, the provided properties
-        are merged with the existing data:
-
-        * Properties included in the request body are added or updated.
-        * Properties set to `null` are removed from the extension.
-        * Properties not included in the request body remain unchanged.
+        If the extension does not exist, it is created. If it already exists, the request
+        updates it as a PATCH does.
 
         The extension name should follow reverse DNS naming conventions (e.g. `com.example.myApp`)
         to avoid collisions between applications.
-      parameters:
-        - name: drive-id
-          in: path
-          description: "key: id of drive"
-          required: true
-          schema:
-            type: string
-          example: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668
-          x-ms-docs-key-type: drive
-        - name: item-id
-          in: path
-          description: "key: id of item"
-          required: true
-          schema:
-            type: string
-          example: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668!share-id
-          x-ms-docs-key-type: item
-        - name: extension-name
-          in: path
-          description: "The unique name of the extension, using reverse DNS notation (e.g. com.example.myApp)"
-          required: true
-          schema:
-            type: string
-            pattern: '^[A-Za-z][A-Za-z0-9-]*(\.[A-Za-z][A-Za-z0-9-]*)+$'
-          example: com.example.project
       requestBody:
-        description: |
-          Extension properties to set. Use `null` values to remove individual properties.
-
-          The extension is named by the URL path. An `extensionName` in the request body must
-          be the same name.
+        description: Extension properties to set. Use `null` values to remove individual properties.
         required: true
         content:
           application/json:
@@ -2479,37 +2404,8 @@ paths:
         `null` there.
 
         An extension the DriveItem does not have is rejected with 404.
-      parameters:
-        - name: drive-id
-          in: path
-          description: "key: id of drive"
-          required: true
-          schema:
-            type: string
-          example: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668
-          x-ms-docs-key-type: drive
-        - name: item-id
-          in: path
-          description: "key: id of item"
-          required: true
-          schema:
-            type: string
-          example: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668!share-id
-          x-ms-docs-key-type: item
-        - name: extension-name
-          in: path
-          description: "The unique name of the extension, using reverse DNS notation (e.g. com.example.myApp)"
-          required: true
-          schema:
-            type: string
-            pattern: '^[A-Za-z][A-Za-z0-9-]*(\.[A-Za-z][A-Za-z0-9-]*)+$'
-          example: com.example.project
       requestBody:
-        description: |
-          Extension properties to set. Use `null` values to remove individual properties.
-
-          The extension is named by the URL path. An `extensionName` in the request body must
-          be the same name.
+        description: Extension properties to set. Use `null` values to remove individual properties.
         required: true
         content:
           application/json:
@@ -2543,31 +2439,6 @@ paths:
         Delete an open extension from the specified DriveItem.
 
         This removes the extension and all its properties.
-      parameters:
-        - name: drive-id
-          in: path
-          description: "key: id of drive"
-          required: true
-          schema:
-            type: string
-          example: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668
-          x-ms-docs-key-type: drive
-        - name: item-id
-          in: path
-          description: "key: id of item"
-          required: true
-          schema:
-            type: string
-          example: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668!share-id
-          x-ms-docs-key-type: item
-        - name: extension-name
-          in: path
-          description: "The unique name of the extension, using reverse DNS notation (e.g. com.example.myApp)"
-          required: true
-          schema:
-            type: string
-            pattern: '^[A-Za-z][A-Za-z0-9-]*(\.[A-Za-z][A-Za-z0-9-]*)+$'
-          example: com.example.project
       responses:
         '204':
           description: Extension deleted
@@ -2576,6 +2447,31 @@ paths:
         default:
           $ref: '#/components/responses/error'
       x-ms-docs-operation-type: operation
+    parameters:
+      - name: drive-id
+        in: path
+        description: "key: id of drive"
+        required: true
+        schema:
+          type: string
+        example: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668
+        x-ms-docs-key-type: drive
+      - name: item-id
+        in: path
+        description: "key: id of item"
+        required: true
+        schema:
+          type: string
+        example: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668!share-id
+        x-ms-docs-key-type: item
+      - name: extension-name
+        in: path
+        description: "The unique name of the extension, using reverse DNS notation (e.g. com.example.myApp)"
+        required: true
+        schema:
+          type: string
+          pattern: '^[A-Za-z][A-Za-z0-9-]*(\.[A-Za-z][A-Za-z0-9-]*)+$'
+        example: com.example.project
   '/v1.0/drives/{drive-id}/root':
     get:
       tags:
@@ -6520,6 +6416,9 @@ components:
         or updated, `null` removes a property and its annotation, omitted properties stay
         unchanged. Annotations follow the rules of `openTypeExtension`; a property written
         without one gets the type of its new value.
+
+        The extension is named by the URL path. An `extensionName` in the body must be
+        the same name.
       additionalProperties:
         nullable: true
       example:
