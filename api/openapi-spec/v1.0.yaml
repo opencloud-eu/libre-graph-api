@@ -2301,6 +2301,7 @@ paths:
           required: true
           schema:
             type: string
+            pattern: '^[A-Za-z][A-Za-z0-9-]*(\.[A-Za-z][A-Za-z0-9-]*)+$'
           example: com.example.project
       responses:
         '200':
@@ -2361,6 +2362,7 @@ paths:
           required: true
           schema:
             type: string
+            pattern: '^[A-Za-z][A-Za-z0-9-]*(\.[A-Za-z][A-Za-z0-9-]*)+$'
           example: com.example.project
       requestBody:
         description: |
@@ -2433,6 +2435,7 @@ paths:
           required: true
           schema:
             type: string
+            pattern: '^[A-Za-z][A-Za-z0-9-]*(\.[A-Za-z][A-Za-z0-9-]*)+$'
           example: com.example.project
       responses:
         '204':
@@ -6330,6 +6333,12 @@ components:
         annotated with `#microsoft.graph.geoCoordinates`. Values are stored and
         returned as written.
 
+        An `extensionName` consists of at least two segments separated by dots. A segment
+        starts with a letter and contains only letters, digits and hyphens. A property
+        name starts with a letter and contains only letters and digits, so in a search
+        field `extensions.<extensionName>.<property>` the last segment is the property.
+        Other names are rejected with 400.
+
         A sibling member `<property>@odata.type` annotates the type. Search indexes a
         property by its type: a date-time (RFC 3339 string) is indexed as a date only
         with `#DateTimeOffset`, otherwise as a string. `#String`, `#Int64`, `#Double`,
@@ -6343,6 +6352,7 @@ components:
           type: string
           description: The unique identifier of the extension, in reverse DNS notation.
           readOnly: true
+          pattern: '^[A-Za-z][A-Za-z0-9-]*(\.[A-Za-z][A-Za-z0-9-]*)+$'
       additionalProperties: true
       example:
         extensionName: "com.example.project"
