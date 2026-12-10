@@ -6339,6 +6339,12 @@ components:
         field `extensions.<extensionName>.<property>` the last segment is the property.
         Other names are rejected with 400.
 
+        Extension names and property names are case sensitive and have no canonical
+        form: `com.example.app` and `com.Example.app` are two extensions, `status` and
+        `Status` two properties, and each is returned as it was written. Search is case
+        sensitive on these names as well: a query on `extensions.<extensionName>.Status`
+        does not match the property `status`.
+
         A sibling member `<property>@odata.type` annotates the type. Search indexes a
         property by its type: a date-time (RFC 3339 string) is indexed as a date only
         with `#DateTimeOffset`, otherwise as a string. `#String`, `#Int64`, `#Double`,
