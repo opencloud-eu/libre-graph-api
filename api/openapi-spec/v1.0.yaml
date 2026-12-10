@@ -6359,6 +6359,10 @@ components:
         or an array of strings as searchable: a search that names no property,
         `extensions:<value>`, finds it. Only strings can be searchable. A value written
         without the mark is not searchable.
+
+        The same properties are available over WebDAV in the namespace
+        `http://opencloud.eu/ns/extensions/<extensionName>`, typed by `xsi:type`. A value
+        written there without a type is a string.
       required:
         - extensionName
       properties:
