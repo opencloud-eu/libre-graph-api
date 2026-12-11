@@ -1872,7 +1872,18 @@ paths:
 
         Currently it supports updating the following properties:
 
-        * `@UI.Hidden` - Hides the item from the UI.
+        * `@UI.Hidden` - Hides the item from the UI. Only for the items of the share jail.
+        * The data of a schema extension, as a property named by the `id` of
+          the schema extension. Not for the items of the share jail.
+
+        The properties of a schema extension that the request names are
+        written, the others keep their value. A property set to `null` is
+        removed, a schema extension set to `null` is removed with all its
+        properties. A schema extension or property that is not defined, and a
+        value that does not match the type of its property, are rejected with
+        `invalidRequest`.
+
+        The response holds the schema extensions the request wrote.
       parameters:
         - name: drive-id
           in: path
@@ -1900,6 +1911,22 @@ paths:
               change visibility:
                 value:
                   "@UI.Hidden": true
+              write schema extension data:
+                value:
+                  contoso_project:
+                    status: Reviewed
+                    priority: 3
+                    due: '2027-03-01T00:00:00Z'
+                    labels:
+                      - urgent
+                      - customer
+              remove a property of a schema extension:
+                value:
+                  contoso_project:
+                    due: null
+              remove the data of a schema extension:
+                value:
+                  contoso_project: null
         required: true
       responses:
         '200':
@@ -5177,6 +5204,84 @@ paths:
                     '@libre.graph.weight': 4
         default:
           $ref: '#/components/responses/error'
+  /v1beta1/schemaExtensions:
+    get:
+      tags:
+        - schemaExtensions
+      summary: List the schema extensions
+      operationId: ListSchemaExtensions
+      description: |
+        List the schema extensions the server defines.
+
+        A schema extension adds a group of typed properties to a resource
+        type. Its data is a complex property of the resource, named by the
+        `id` of the schema extension, see `driveItem`.
+
+        Modeled on the MS Graph schemaExtension resource type
+        (https://learn.microsoft.com/en-us/graph/api/resources/schemaextension).
+        Unlike in MS Graph, the definitions are part of the configuration of
+        the server: this API reads them, it does not create, change or delete
+        them.
+      responses:
+        '200':
+          description: Retrieved schema extensions
+          content:
+            application/json:
+              schema:
+                title: Collection of schemaExtensions
+                type: object
+                properties:
+                  value:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/schemaExtension'
+              examples:
+                one schema extension:
+                  value:
+                    value:
+                      - id: contoso_project
+                        description: Project tracking
+                        targetTypes:
+                          - driveItem
+                        status: Available
+                        properties:
+                          - name: status
+                            type: String
+                            '@libre.graph.fullText': true
+                          - name: priority
+                            type: Integer
+                          - name: due
+                            type: DateTime
+                          - name: labels
+                            type: Collection(String)
+                          - name: site
+                            type: GeoCoordinates
+                            '@libre.graph.deprecated': true
+        default:
+          $ref: '#/components/responses/error'
+  '/v1beta1/schemaExtensions/{schemaExtension-id}':
+    get:
+      tags:
+        - schemaExtensions
+      summary: Get a schema extension
+      operationId: GetSchemaExtension
+      parameters:
+        - name: schemaExtension-id
+          in: path
+          description: 'key: id of schemaExtension'
+          required: true
+          schema:
+            type: string
+          example: contoso_project
+      responses:
+        '200':
+          description: Retrieved schema extension
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/schemaExtension'
+        default:
+          $ref: '#/components/responses/error'
   /v1beta1/search/query:
     post:
       tags:
@@ -6071,9 +6176,18 @@ components:
               type: object
               description: Activity description variables.
     driveItem:
-      description: Represents a resource inside a drive. Read-only.
+      description: |
+        Represents a resource inside a drive. Read-only.
+
+        Besides the properties below, a driveItem holds the data of the schema
+        extensions that target it: one complex property per schema extension,
+        named by its `id`, with the properties the schema extension defines.
+        It is returned only when `$select` names it, see `/v1beta1/schemaExtensions`.
       readOnly: true
       type: object
+      additionalProperties:
+        type: object
+        additionalProperties: true
       properties:
         # entity
         id:
@@ -6258,6 +6372,93 @@ components:
               - link
               - remote
           readOnly: true
+    schemaExtension:
+      type: object
+      description: |
+        Defines a group of typed properties that extends a resource type.
+        Follows the
+        [MS Graph schemaExtension](https://learn.microsoft.com/en-us/graph/api/resources/schemaextension)
+        resource type, without its `owner`. Read-only.
+
+        The data of a schema extension is a complex property of the resource,
+        named by the `id` of the schema extension.
+      readOnly: true
+      properties:
+        id:
+          type: string
+          description: |
+            The unique identifier of the schema extension, a prefix and a name
+            joined by an underscore, for example `contoso_project`: letters
+            and digits, starting with a letter. It names the complex property
+            on the resource and starts the key of its search fields. Two
+            identifiers differ in more than their case.
+          readOnly: true
+        description:
+          type: string
+          description: Description of the schema extension.
+        targetTypes:
+          type: array
+          description: The resource types the schema extension applies to. Only `driveItem` is supported.
+          items:
+            type: string
+        status:
+          type: string
+          description: |
+            The lifecycle state of the schema extension:
+
+            * `Available`
+            * `Deprecated`: it still works like an available one, and is going to be removed.
+
+            `InDevelopment` of MS Graph is not used.
+        properties:
+          type: array
+          description: The properties the schema extension defines.
+          items:
+            $ref: '#/components/schemas/extensionSchemaProperty'
+    extensionSchemaProperty:
+      type: object
+      description: |
+        A property of a schema extension. Follows the
+        [MS Graph extensionSchemaProperty](https://learn.microsoft.com/en-us/graph/api/resources/extensionschemaproperty)
+        resource type.
+      readOnly: true
+      properties:
+        name:
+          type: string
+          description: |
+            The name of the property: letters and digits, starting with a
+            letter. Two properties of a schema extension differ in more than
+            their case.
+        type:
+          type: string
+          description: |
+            The type of the property.
+
+            | Type             | JSON value                                                     |
+            | ---------------- | -------------------------------------------------------------- |
+            | `String`         | string                                                         |
+            | `Integer`        | whole number between -2^53 and 2^53                            |
+            | `Double`         | number                                                         |
+            | `Boolean`        | boolean                                                        |
+            | `DateTime`       | string in the ISO 8601 format, for example `2027-03-01T00:00:00Z` |
+            | `GeoCoordinates` | `geoCoordinates` object                                        |
+            | `Collection(T)`  | array of `String`, `Integer`, `Double`, `Boolean` or `DateTime` |
+
+            `Double`, `GeoCoordinates` and the collections are Libregraph
+            additions. `Binary` of MS Graph is not supported.
+        '@libre.graph.fullText':
+          type: boolean
+          description: |
+            Whether the value takes part in the full text search: a search
+            word without a key and a search of the file content (`content:`)
+            find it, and the `extensions:` key searches only these values.
+            Every property is a search field of its own either way. Only for
+            `String` and `Collection(String)`. Libregraph only.
+        '@libre.graph.deprecated':
+          type: boolean
+          description: |
+            Whether the property is going to be removed. It still works like
+            any other property. Libregraph only.
     sharingLinkType:
       type: string
       enum: [ internal, view, upload, edit, createOnly, blocksDownload ]
@@ -7322,6 +7523,17 @@ components:
           default: 25
           minimum: 0
           maximum: 500
+        fields:
+          type: array
+          description: |
+            The fields to return on each hit's resource in addition to its
+            default ones. Supported are the schema extensions of a driveItem,
+            by their `id`: a hit then holds the data of the schema extension.
+            Other names are ignored. Optional.
+          items:
+            type: string
+          example:
+            - contoso_project
         aggregations:
           type: array
           description: |
@@ -7382,6 +7594,13 @@ components:
             - `mediatype:audio`: filter by media type
             - `audio.artist:"Saxon"`: filter by audio metadata
             - `audio.genre:Rock AND audio.year:1979`: combined filters
+            - `contoso_project.priority>3`: filter by a property of a schema extension
+            - `extensions:reviewed`: search only the schema extension properties marked `@libre.graph.fullText`
+
+            A property of a schema extension is a search field like the
+            built-in ones, with the key `{id}.{property}` and the operators of
+            its type. The properties marked `@libre.graph.fullText` are also
+            found by a free text keyword and by `content:`.
     aggregationOption:
       type: object
       description: |
@@ -7406,7 +7625,8 @@ components:
             Specifies the field in the schema of the specified entity type that
             the aggregation should be computed on. Required.
 
-            Examples: `audio.artist`, `audio.genre`, `audio.year`, `mimeType`.
+            Examples: `audio.artist`, `audio.genre`, `audio.year`, `mimeType`,
+            `contoso_project.status` for a property of a schema extension.
         size:
           type: integer
           format: int32
@@ -7583,7 +7803,9 @@ components:
             Sortable are the scalar search fields of the search hit's
             resource: `name`, `size`, `lastModifiedDateTime`, `mimeType` and
             the scalar facet properties such as `photo.takenDateTime`,
-            `photo.iso`, `audio.artist`, `audio.year` or `image.width`.
+            `photo.iso`, `audio.artist`, `audio.year` or `image.width`, and
+            the scalar properties of a schema extension such as
+            `contoso_project.priority`.
             Strings sort lexicographically, numbers and dates by value.
             Multivalued properties (e.g. `@libre.graph.tags`) and unknown
             properties are rejected with `invalidRequest`.
@@ -7666,7 +7888,9 @@ components:
         summary:
           type: string
           description: |
-            A summary of the result, if a summary is available.
+            A summary of the result, if a summary is available. When the
+            content of the file has no match, it is the matching value of a
+            schema extension property marked `@libre.graph.fullText`.
           readOnly: true
         resource:
           $ref: '#/components/schemas/driveItem'
@@ -7944,17 +8168,19 @@ components:
     driveItemSelect:
       name: $select
       in: query
-      description: Select additional properties to be returned.
+      description: |
+        Select additional properties to be returned:
+
+        * `@microsoft.graph.downloadUrl`
+        * `@libre.graph.permissions.actions.allowedValues`
+        * `@libre.graph.shareTypes`
+        * the `id` of a schema extension, for its data on the item
       style: form
       explode: false
       schema:
         uniqueItems: true
         type: array
         items:
-          enum:
-            - '@microsoft.graph.downloadUrl'
-            - '@libre.graph.permissions.actions.allowedValues'
-            - '@libre.graph.shareTypes'
           type: string
       examples:
         request download url:
@@ -7966,6 +8192,9 @@ components:
         request share types:
           value:
             - '@libre.graph.shareTypes'
+        request schema extension data:
+          value:
+            - contoso_project
     driveItemExpand:
       name: $expand
       in: query
