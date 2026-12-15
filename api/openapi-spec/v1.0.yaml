@@ -5375,8 +5375,105 @@ paths:
                             moreResultsAvailable: true
         default:
           $ref: '#/components/responses/error'
+  /auth-app/tokens:
+    servers:
+      - url: https://localhost:9200
+        description: OpenCloud Development Setup
+    get:
+      tags:
+        - authApp
+      summary: List the app tokens of the current user
+      operationId: ListAuthAppTokens
+      responses:
+        '200':
+          description: Retrieved app tokens
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/authAppToken'
+        '500':
+          description: The tokens could not be listed
+    post:
+      tags:
+        - authApp
+      summary: Create an app token
+      operationId: CreateAuthAppToken
+      parameters:
+        - name: expiry
+          in: query
+          required: true
+          description: How long the token is valid, as a Go duration, e.g. `30m` or `72h`
+          schema:
+            type: string
+            example: 72h
+        - name: label
+          in: query
+          description: A label for the token. Defaults to `Generated via API`.
+          schema:
+            type: string
+        - name: userID
+          in: query
+          description: Create the token for this user instead (impersonation). Admins only, and only when the auth-app service allows impersonation.
+          schema:
+            type: string
+        - name: userName
+          in: query
+          description: Like `userID`, by user name
+          schema:
+            type: string
+      responses:
+        '201':
+          description: The created token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/authAppToken'
+        '400':
+          description: '`expiry` is missing or invalid, or `userID` and `userName` name different users'
+        '403':
+          description: Impersonation is not allowed, or the current user is not an admin
+        '404':
+          description: The impersonated user does not exist
+        '500':
+          description: The token could not be created
+    delete:
+      tags:
+        - authApp
+      summary: Delete an app token
+      operationId: DeleteAuthAppToken
+      parameters:
+        - name: token
+          in: query
+          required: true
+          description: The token to delete
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The token was deleted
+        '400':
+          description: '`token` is missing'
+        '500':
+          description: The token could not be deleted
 components:
   schemas:
+    authAppToken:
+      description: An app token. Clients use it as a password with basic auth.
+      type: object
+      properties:
+        token:
+          type: string
+          description: On creation, the token itself. When listing, an identifier of the token instead.
+        expiration_date:
+          type: string
+          format: date-time
+        created_date:
+          type: string
+          format: date-time
+        label:
+          type: string
     tagAssignment:
       type: object
       required:
