@@ -1873,6 +1873,9 @@ paths:
         Currently it supports updating the following properties:
 
         * `@UI.Hidden` - Hides the item from the UI.
+
+        If the item is a bundle, `name` and `bundle/@libre.graph.type` are updated and other properties are ignored, as with the MS Graph update bundle endpoint
+        (https://learn.microsoft.com/en-us/graph/api/bundle-update).
       parameters:
         - name: drive-id
           in: path
@@ -1890,6 +1893,12 @@ paths:
             type: string
           example: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668!share-id
           x-ms-docs-key-type: item
+        - name: If-Match
+          in: header
+          description: |
+            ETag of the bundle. If it does not match the current eTag, `412 Precondition Failed` is returned and the bundle is not updated. Only evaluated for bundles.
+          schema:
+            type: string
       requestBody:
         description: DriveItem properties to update
         content:
@@ -1900,6 +1909,9 @@ paths:
               change visibility:
                 value:
                   "@UI.Hidden": true
+              rename a bundle:
+                value:
+                  name: Night Drive
         required: true
       responses:
         '200':
@@ -1908,6 +1920,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/driveItem'
+        '412':
+          $ref: '#/components/responses/error'
         default:
           $ref: '#/components/responses/error'
       x-ms-docs-operation-type: operation
@@ -1920,6 +1934,9 @@ paths:
         Delete a DriveItem by using its ID.
 
         Deleting items using this method moves the items to the recycle bin instead of permanently deleting the item.
+
+        Bundles are deleted permanently, as with the MS Graph delete bundle endpoint
+        (https://learn.microsoft.com/en-us/graph/api/bundle-delete). The items a bundle references are not affected.
 
         Mounted shares in the share jail are unmounted. The `@client.synchronize` property of the `driveItem` in the [sharedWithMe](#/me.drive/ListSharedWithMe) endpoint will change to false.
       parameters:
@@ -2100,6 +2117,8 @@ paths:
       operationId: CreateLink
       description: |
         You can use the createLink action to share a driveItem via a sharing link.
+
+        Sharing links cannot be created for bundles. MS Graph allows them.
 
         The response will be a permission object with the link facet containing the created link details.
 
@@ -2354,6 +2373,46 @@ paths:
           $ref: '#/components/responses/error'
           # TODO add SendNotification errors as per https://learn.microsoft.com/en-us/graph/api/driveitem-invite?view=graph-rest-beta&tabs=http#sendnotification-errors
       x-ms-docs-operation-type: operation
+  '/v1beta1/drives/{drive-id}/items/{item-id}/permanentDelete':
+    post:
+      tags:
+        - driveItem
+      summary: Permanently delete a DriveItem
+      operationId: PermanentDeleteDriveItem
+      description: |
+        Permanently delete a driveItem without moving it to the recycle bin.
+
+        Modeled on the MS Graph permanentDelete endpoint
+        (https://learn.microsoft.com/en-us/graph/api/driveitem-permanentdelete).
+        Currently only bundles can be deleted with this endpoint. For other items it returns `501 Not Implemented`.
+      parameters:
+        - name: drive-id
+          in: path
+          description: 'key: id of drive'
+          required: true
+          schema:
+            type: string
+          example: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668
+          x-ms-docs-key-type: drive
+        - name: item-id
+          in: path
+          description: 'key: id of item'
+          required: true
+          schema:
+            type: string
+          x-ms-docs-key-type: item
+      responses:
+        '204':
+          description: Success
+        '403':
+          $ref: '#/components/responses/error'
+        '404':
+          $ref: '#/components/responses/error'
+        '501':
+          $ref: '#/components/responses/error'
+        default:
+          $ref: '#/components/responses/error'
+      x-ms-docs-operation-type: action
   '/v1beta1/drives/{drive-id}/items/{item-id}/permissions':
     get:
       tags:
@@ -2810,6 +2869,248 @@ paths:
         default:
           $ref: '#/components/responses/error'
       x-ms-docs-operation-type: operation
+  '/v1beta1/drives/{drive-id}/bundles':
+    get:
+      tags:
+        - drives.bundles
+      summary: List the bundles of a drive
+      operationId: ListBundles
+      description: |
+        List the bundles in a drive. A bundle is a driveItem with a `bundle` facet that groups references to other driveItems without moving or copying them.
+
+        Modeled on the MS Graph list bundles endpoint
+        (https://learn.microsoft.com/en-us/graph/api/bundle-list).
+        Use `$filter=bundle/@libre.graph.type eq '{type}'` to list bundles of one type. `$expand=children` is not supported on this endpoint and is ignored, as in MS Graph. To get the children of a bundle, get the bundle with `$expand=children` or list the children of the bundle item.
+      parameters:
+        - name: drive-id
+          in: path
+          description: 'key: id of drive'
+          required: true
+          schema:
+            type: string
+          example: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668
+          x-ms-docs-key-type: drive
+        - name: $filter
+          in: query
+          description: Filter items by property values
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The bundles of the drive.
+          content:
+            application/json:
+              schema:
+                title: Collection of driveItem
+                type: object
+                properties:
+                  value:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/driveItem'
+        '400':
+          $ref: '#/components/responses/error'
+        '404':
+          $ref: '#/components/responses/error'
+        default:
+          $ref: '#/components/responses/error'
+      x-ms-docs-operation-type: operation
+    post:
+      tags:
+        - drives.bundles
+      summary: Create a bundle
+      operationId: CreateBundle
+      description: |
+        Create a bundle of existing driveItems in a drive.
+
+        Modeled on the MS Graph create bundle endpoint
+        (https://learn.microsoft.com/en-us/graph/api/drive-post-bundles).
+        The request body carries the bundle name, a `bundle` facet with an optional `@libre.graph.type` and the ids of the initial children. The caller must be able to read every child.
+
+        See the `bundle` facet for the differences from MS Graph.
+      parameters:
+        - name: drive-id
+          in: path
+          description: 'key: id of drive'
+          required: true
+          schema:
+            type: string
+          example: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668
+          x-ms-docs-key-type: drive
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/driveItem'
+            example:
+              name: Road Trip
+              bundle:
+                '@libre.graph.type': eu.opencloud.music.playlist
+              children:
+                - id: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668!7addda77-20f0-46ee-90d3-250b532b08d7
+      responses:
+        '201':
+          description: The created bundle.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/driveItem'
+        '400':
+          $ref: '#/components/responses/error'
+        '403':
+          $ref: '#/components/responses/error'
+        '404':
+          $ref: '#/components/responses/error'
+        default:
+          $ref: '#/components/responses/error'
+      x-ms-docs-operation-type: operation
+  '/v1beta1/drives/{drive-id}/bundles/{bundle-id}':
+    get:
+      tags:
+        - drives.bundles
+      summary: Get a bundle
+      operationId: GetBundle
+      description: |
+        Get a bundle and, with `$expand=children`, the driveItems it references.
+
+        Modeled on the MS Graph get bundle endpoint
+        (https://learn.microsoft.com/en-us/graph/api/bundle-get).
+        Children are returned as the caller sees them. Children the caller can no longer read are omitted.
+      parameters:
+        - name: drive-id
+          in: path
+          description: 'key: id of drive'
+          required: true
+          schema:
+            type: string
+          example: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668
+          x-ms-docs-key-type: drive
+        - name: bundle-id
+          in: path
+          description: 'key: id of the bundle'
+          required: true
+          schema:
+            type: string
+          example: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668!f3a1c2d4-e5b6-47c8-9d0e-1f2a3b4c5d6e
+          x-ms-docs-key-type: bundle
+        - name: $expand
+          in: query
+          description: Expand related entities
+          schema:
+            type: array
+            items:
+              type: string
+              enum:
+                - children
+      responses:
+        '200':
+          description: The bundle.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/driveItem'
+        '404':
+          $ref: '#/components/responses/error'
+        default:
+          $ref: '#/components/responses/error'
+      x-ms-docs-operation-type: operation
+  '/v1beta1/drives/{drive-id}/bundles/{bundle-id}/children':
+    post:
+      tags:
+        - drives.bundles
+      summary: Add an item to a bundle
+      operationId: AddBundleChild
+      description: |
+        Add a driveItem to a bundle. Existing permissions of the bundle extend to the added item.
+        Adding an item that is already in the bundle succeeds without a change. Bundles cannot be added to a bundle.
+
+        Modeled on the MS Graph add item to a bundle endpoint
+        (https://learn.microsoft.com/en-us/graph/api/bundle-additem).
+      parameters:
+        - name: drive-id
+          in: path
+          description: 'key: id of drive'
+          required: true
+          schema:
+            type: string
+          example: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668
+          x-ms-docs-key-type: drive
+        - name: bundle-id
+          in: path
+          description: 'key: id of the bundle'
+          required: true
+          schema:
+            type: string
+          example: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668!f3a1c2d4-e5b6-47c8-9d0e-1f2a3b4c5d6e
+          x-ms-docs-key-type: bundle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/driveItem'
+            example:
+              id: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668!7addda77-20f0-46ee-90d3-250b532b08d7
+      responses:
+        '204':
+          description: Success
+        '400':
+          $ref: '#/components/responses/error'
+        '403':
+          $ref: '#/components/responses/error'
+        '404':
+          $ref: '#/components/responses/error'
+        default:
+          $ref: '#/components/responses/error'
+      x-ms-docs-operation-type: operation
+  '/v1beta1/drives/{drive-id}/bundles/{bundle-id}/children/{item-id}':
+    delete:
+      tags:
+        - drives.bundles
+      summary: Remove an item from a bundle
+      operationId: RemoveBundleChild
+      description: |
+        Remove a driveItem from a bundle. The item itself is not affected. Permissions granted through the bundle no longer extend to it.
+
+        Removing the last child leaves an empty bundle, as in MS Graph.
+
+        Modeled on the MS Graph remove item from a bundle endpoint
+        (https://learn.microsoft.com/en-us/graph/api/bundle-removeitem).
+      parameters:
+        - name: drive-id
+          in: path
+          description: 'key: id of drive'
+          required: true
+          schema:
+            type: string
+          example: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668
+          x-ms-docs-key-type: drive
+        - name: bundle-id
+          in: path
+          description: 'key: id of the bundle'
+          required: true
+          schema:
+            type: string
+          example: a0ca6a90-a365-4782-871e-d44447bbc668$a0ca6a90-a365-4782-871e-d44447bbc668!f3a1c2d4-e5b6-47c8-9d0e-1f2a3b4c5d6e
+          x-ms-docs-key-type: bundle
+        - name: item-id
+          in: path
+          description: 'key: id of item'
+          required: true
+          schema:
+            type: string
+          x-ms-docs-key-type: item
+      responses:
+        '204':
+          description: Success
+        '403':
+          $ref: '#/components/responses/error'
+        '404':
+          $ref: '#/components/responses/error'
+        default:
+          $ref: '#/components/responses/error'
+      x-ms-docs-operation-type: operation
   '/v1.0/drives/{drive-id}/root':
     get:
       tags:
@@ -2844,6 +3145,8 @@ paths:
       operationId: GetDriveItemV1
       description: |
         Get a DriveItem by using its ID.
+
+        If the item is a bundle, `$expand=children` returns the driveItems the bundle references.
 
         Modeled on the MS Graph get driveItem endpoint
         (https://learn.microsoft.com/en-us/graph/api/driveitem-get).
@@ -2890,7 +3193,7 @@ paths:
       summary: List children of a DriveItem
       operationId: GetDriveItemChildren
       description: |
-        List the children of the item identified by `item-id` in the drive identified by `drive-id`. The item must exist and be a folder.
+        List the children of the item identified by `item-id` in the drive identified by `drive-id`. The item must exist and be a folder or a bundle.
 
         Modeled on the MS Graph list driveItem children endpoint
         (https://learn.microsoft.com/en-us/graph/api/driveitem-list-children).
@@ -5202,6 +5505,10 @@ paths:
         (https://learn.microsoft.com/en-us/graph/api/search-query). Request and
         response follow the MS Graph resource types; Libregraph additions carry
         the `@libre.graph.` prefix.
+
+        Bundles are returned as driveItems with a `bundle` facet. `bundle.type`
+        matches their `@libre.graph.type` and `bundle.childCount` their number of
+        children, for example `bundle.type:eu.opencloud.music.playlist`.
       parameters:
         - name: $expand
           in: query
@@ -6159,6 +6466,9 @@ components:
           $ref: '#/components/schemas/specialFolder'
         remoteItem:
           $ref: '#/components/schemas/remoteItem'
+        bundle:
+          description: Bundle metadata, if the item is a bundle.
+          $ref: '#/components/schemas/bundle'
         size:
           type: integer
           description: Size of the item in bytes. Read-only.
@@ -6750,6 +7060,35 @@ components:
           type: string
           description: The UTC date and time the folder was marked as trashed.
           format: date-time
+    bundle:
+      type: object
+      description: |
+        A logical grouping of driveItems that can be shared as one item. A bundle references its children without moving or copying them, and a driveItem can be a child of several bundles.
+
+        Modeled on the MS Graph bundle facet (https://learn.microsoft.com/en-us/graph/api/resources/bundle).
+
+        As in MS Graph, a child that is moved to the recycle bin drops out of the bundle and returns when it is restored. A child that is deleted permanently is removed from the bundle.
+
+        Differences from MS Graph:
+        - Bundles exist in every drive, including project drives. MS Graph supports bundles only in the drive of a personal Microsoft account.
+        - Bundles are addressed through `/drives/{drive-id}/bundles`. There is no `/drive/bundles` path.
+        - Bundle names do not have to be unique within a drive. `@microsoft.graph.conflictBehavior` is ignored, and creating or renaming a bundle never fails with a name conflict.
+        - A bundle can be created without children. MS Graph requires at least two children on creation.
+        - The kind of a bundle is the application defined `@libre.graph.type`. There is no `album` property.
+        - A bundle has no `webUrl`, and its `parentReference` only names the drive.
+        - Sharing links cannot be created for bundles. Bundles are shared with users and groups through `invite`.
+        - The children of a bundle are returned in one response, without paging. Children the caller cannot read are omitted.
+        - Bundles are found by the search query endpoint. MS Graph does not return bundles in search results.
+      properties:
+        childCount:
+          type: integer
+          format: int32
+          description: Number of children of the bundle, without the children in the recycle bin. Read-only.
+          readOnly: true
+        '@libre.graph.type':
+          type: string
+          description: |
+            Application defined type of the bundle, in reverse domain name notation, for example `eu.opencloud.music.playlist`. The server stores and filters it but does not interpret it.
     specialFolder:
       type: object
       description: 'If the current item is also available as a special folder, this facet is returned. Read-only'
@@ -6770,6 +7109,8 @@ components:
           type: string
           description: Date and time of item creation. Read-only.
           format: date-time
+        bundle:
+          $ref: '#/components/schemas/bundle'
         file:
           $ref: '#/components/schemas/openGraphFile'
         fileSystemInfo:
@@ -6987,6 +7328,9 @@ components:
           description: |
             Details of any associated sharing invitation for this permission.
           $ref: '#/components/schemas/sharingInvitation'
+        inheritedFrom:
+          description: Provides a reference to the item the permission is inherited from, such as a bundle that contains the item. Read-only.
+          $ref: '#/components/schemas/itemReference'
 
         # unused. We could put public link token in here, but we currently only need the link property, anyway
         #shareId:
