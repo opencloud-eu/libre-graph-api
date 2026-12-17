@@ -7702,9 +7702,9 @@ components:
       description: |
         The result of a metric aggregation, the counterpart of `buckets` for
         aggregations requested with a `@libre.graph.metricDefinition`.
-        Absent for terms, range and geohash aggregations. Libregraph
-        extension not
-        present in MS Graph.
+        Absent for terms, range and geohash aggregations. Carries neither
+        `value` nor `dateTimeValue` when no match has a value. Libregraph
+        extension not present in MS Graph.
       properties:
         kind:
           type: string
