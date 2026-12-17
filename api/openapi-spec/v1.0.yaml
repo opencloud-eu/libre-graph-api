@@ -7463,6 +7463,8 @@ components:
             `avg` is not a simple reducer (averages of averages are not
             averages): the backend carries `(sum, count)` internally and
             emits only the final value on the outermost merge.
+
+            A date field supports only `min` and `max`.
           enum:
             - sum
             - min
@@ -7718,7 +7720,15 @@ components:
         value:
           type: number
           format: double
-          description: The scalar result of the metric.
+          description: |
+            The scalar result of the metric. For a date field see
+            `dateTimeValue`.
+        dateTimeValue:
+          type: string
+          format: date-time
+          description: |
+            The result of the metric on a date field, truncated to
+            milliseconds.
     searchBucket:
       type: object
       description: |
