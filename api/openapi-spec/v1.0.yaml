@@ -6141,7 +6141,7 @@ components:
         image:
           $ref: '#/components/schemas/image'
         photo:
-          description: Photo metadata, if the item is a photo. Read-only.
+          description: Photo metadata, if the item is a photo or a video. Read-only.
           $ref: '#/components/schemas/photo'
         location:
           description: Location metadata, if the item has location data. Read-only.
@@ -6474,6 +6474,10 @@ components:
       readOnly: true
       description: |
         The photo resource provides photo and camera properties, for example, EXIF metadata, on a driveItem.
+
+        A video carries the facet as well, next to its video facet, with the date and time it
+        was taken. That is the creation time the video file stores, so a video that was
+        cut or converted has it too, and it does not tell a recording from a film.
       properties:
         cameraMake:
           type: string
@@ -6509,7 +6513,47 @@ components:
           pattern: '^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])[Tt]([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?([Zz]|[+-][0-9][0-9]:[0-9][0-9])$'
           type: string
           format: date-time
-          description: Represents the date and time the photo was taken. Read-only.
+          description: |
+            The date and time the photo or video was taken, as Microsoft Graph returns it. Read-only.
+
+            What the value means depends on the file, because it is the time the file stores:
+
+            * For a photo it is the local time the camera recorded (EXIF `DateTimeOriginal`).
+              The `Z` at the end is nominal, the value is not an instant in UTC.
+            * For a video it is the creation time of the recording, which a video file
+              stores in UTC.
+
+            A photo and a video of the same moment therefore differ by the UTC offset of the
+            place they were taken at. Use `@libre.graph.takenDateTimeLocal` and
+            `@libre.graph.takenDateTimeUtc` for values that mean the same for both.
+        '@libre.graph.takenDateTimeLocal':
+          pattern: '^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])[Tt]([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?([Zz]|[+-][0-9][0-9]:[0-9][0-9])$'
+          type: string
+          format: date-time
+          description: |
+            The date and time the photo or video was taken, in local time at the place it was
+            taken at. Read-only.
+
+            The value is the reading of a clock there: a photo taken at ten in the evening
+            reads `22:00:00`, wherever it was taken. The `Z` at the end is nominal, the value
+            is not an instant in UTC. Clients show it as it is, without converting it to the
+            time zone of the viewer. Sorting by it puts items in the order of the days as
+            they were lived.
+
+            Absent when the local time is not known, which is the case for a video whose
+            time zone cannot be determined.
+        '@libre.graph.takenDateTimeUtc':
+          pattern: '^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])[Tt]([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?([Zz]|[+-][0-9][0-9]:[0-9][0-9])$'
+          type: string
+          format: date-time
+          description: |
+            The instant the photo or video was taken, in UTC. Read-only.
+
+            Sorting by it puts items in the order they were taken in, across time zones and
+            across photos and videos.
+
+            Absent when the instant is not known, which is the case for a photo whose time
+            zone cannot be determined.
     pendingOperations:
       type: object
       readOnly: true
