@@ -7703,7 +7703,7 @@ components:
         The result of a metric aggregation, the counterpart of `buckets` for
         aggregations requested with a `@libre.graph.metricDefinition`.
         Absent for terms, range and geohash aggregations. Carries neither
-        `value` nor `dateTimeValue` when no match has a value. Libregraph
+        `value` nor `valueDateTime` when no match has a value. Libregraph
         extension not present in MS Graph.
       properties:
         kind:
@@ -7721,9 +7721,9 @@ components:
           type: number
           format: double
           description: |
-            The scalar result of the metric. For a date field see
-            `dateTimeValue`.
-        dateTimeValue:
+            The scalar result of the metric. Absent for a date field, see
+            `valueDateTime`.
+        valueDateTime:
           type: string
           format: date-time
           description: |
