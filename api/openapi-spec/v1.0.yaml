@@ -1090,7 +1090,7 @@ paths:
         - name: '@libre.graph.conflictBehavior'
           in: query
           description: |
-            Controls what happens when a child with the same name already exists. `fail` (default) returns 409; `replace` overwrites the existing item. MS Graph's `rename` value is not supported.
+            Controls what happens when a child with the same name already exists. `fail` (default) returns 409; `replace` deletes the existing item (a folder together with its content) and then creates the new one; the two steps are not atomic. MS Graph's `rename` value is not supported.
           schema:
             type: string
             enum:
@@ -1100,7 +1100,7 @@ paths:
         - name: '@libre.graph.missingParentsBehavior'
           in: query
           description: |
-            Controls what happens when a colon-syntax URL refers to a path whose intermediate folders don't all exist yet. `fail` (default) returns 404; `create` creates the missing intermediate folders before creating the final item. Only meaningful for colon-syntax URLs; ignored otherwise.
+            Controls what happens when a colon-syntax URL refers to a path whose intermediate folders don't all exist yet. `fail` (default) returns 404; `create` creates the missing intermediate folders before creating the final item; the path between the colons may then have at most 20 segments, otherwise the request returns 400 without creating anything. Deeper paths take several requests, each relative to the item created by the previous one. Only meaningful for colon-syntax URLs; ignored otherwise.
           schema:
             type: string
             enum:
@@ -1992,7 +1992,7 @@ paths:
         - name: '@libre.graph.conflictBehavior'
           in: query
           description: |
-            Controls what happens when a child with the same name already exists. `fail` (default) returns 409; `replace` overwrites the existing item. MS Graph's `rename` value is not supported.
+            Controls what happens when a child with the same name already exists. `fail` (default) returns 409; `replace` deletes the existing item (a folder together with its content) and then creates the new one; the two steps are not atomic. MS Graph's `rename` value is not supported.
           schema:
             type: string
             enum:
@@ -2002,7 +2002,7 @@ paths:
         - name: '@libre.graph.missingParentsBehavior'
           in: query
           description: |
-            Controls what happens when a colon-syntax URL refers to a path whose intermediate folders don't all exist yet. `fail` (default) returns 404; `create` creates the missing intermediate folders before creating the final item. Only meaningful for colon-syntax URLs; ignored otherwise.
+            Controls what happens when a colon-syntax URL refers to a path whose intermediate folders don't all exist yet. `fail` (default) returns 404; `create` creates the missing intermediate folders before creating the final item; the path between the colons may then have at most 20 segments, otherwise the request returns 400 without creating anything. Deeper paths take several requests, each relative to the item created by the previous one. Only meaningful for colon-syntax URLs; ignored otherwise.
           schema:
             type: string
             enum:
